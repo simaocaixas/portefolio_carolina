@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain City — Portfolio</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0014; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  #canvas { display: block; will-change: transform; }
+
+  /* Zone name HUD */
+  #zone-name {
+    position: fixed;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #a0f0ff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px #00eeff, 0 0 40px #00eeff88;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s;
+  }
+
+  /* Interaction prompt */
+  #interact-prompt {
+    position: fixed;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 0, 30, 0.88);
+    border: 1px solid #a855f7;
+    color: #e0c0ff;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    text-shadow: 0 0 10px #a855f7;
+    box-shadow: 0 0 20px #a855f744;
+  }
+
+  /* Mini-map */
+  #minimap-container {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    width: 160px;
+    height: 160px;
+    border: 1px solid #a855f755;
+    border-radius: 8px;
+    background: rgba(10,0,30,0.92);
+    overflow: hidden;
+    box-shadow: 0 0 20px #a855f733;
+  }
+  #minimap { width: 160px; height: 160px; }
+  #minimap-label {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #a855f7;
+    font-size: 0.55rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Controls hint */
+  #controls-hint {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    color: #a855f788;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    line-height: 1.8;
+    text-align: right;
+  }
+
+  /* Modal overlay */
+  #modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 0, 30, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    z-index: 100;
+  }
+  #modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  #modal {
+    background: rgba(15, 5, 40, 0.95);
+    border: 1px solid #a855f7;
+    border-radius: 16px;
+    padding: 40px;
+    max-width: 620px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 0 60px #a855f755, inset 0 0 40px #0a001422;
+    position: relative;
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #modal-overlay.active #modal {
+    transform: scale(1) translateY(0);
+  }
+  #modal-close {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    background: none;
+    border: 1px solid #a855f744;
+    color: #e0c0ff;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  #modal-close:hover { background: #a855f733; border-color: #a855f7; }
+  #modal-title {
+    color: #e0c0ff;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    text-shadow: 0 0 20px #a855f7;
+  }
+  #modal-subtitle {
+    color: #a855f7;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0.8;
+  }
+  #modal-body {
+    color: #c8b0e8;
+    line-height: 1.7;
+    font-size: 0.92rem;
+  }
+  #modal-body h3 {
+    color: #a0f0ff;
+    margin: 16px 0 8px;
+    font-size: 1rem;
+    text-shadow: 0 0 10px #00eeff88;
+  }
+  #modal-body ul { padding-left: 20px; }
+  #modal-body li { margin-bottom: 6px; }
+  #modal-body .tag {
+    display: inline-block;
+    background: #a855f722;
+    border: 1px solid #a855f744;
+    color: #e0c0ff;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    margin: 2px;
+  }
+  #modal-body .highlight {
+    background: linear-gradient(135deg, #a855f722, #00eeff11);
+    border: 1px solid #a855f744;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 12px 0;
+  }
+  #modal-body .image-placeholder {
+    width: 100%;
+    height: 140px;
+    background: linear-gradient(135deg, #a855f711, #00eeff11);
+    border: 1px dashed #a855f744;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a855f788;
+    font-size: 0.8rem;
+    margin: 12px 0;
+  }
+
+  /* scrollbar */
+  #modal::-webkit-scrollbar { width: 4px; }
+  #modal::-webkit-scrollbar-track { background: transparent; }
+  #modal::-webkit-scrollbar-thumb { background: #a855f744; border-radius: 4px; }
+</style>
+  <script type="module" crossorigin src="/assets/index-liP5Cdcg.js"></script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<!-- Zone name -->
+<div id="zone-name"></div>
+
+<!-- Interact prompt -->
+<div id="interact-prompt">[E] Entrar</div>
+
+<!-- Mini-map -->
+<div id="minimap-container">
+  <canvas id="minimap"></canvas>
+  <div id="minimap-label">Mapa</div>
+</div>
+
+<!-- Controls -->
+<div id="controls-hint">
+  WASD / ↑↓←→ Mover<br>
+  E Entrar
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <button id="modal-close">✕</button>
+    <div id="modal-title"></div>
+    <div id="modal-subtitle"></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+</body>
+</html>
